@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "react-day-picker/style.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -126,4 +127,85 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Calendário minimalista (dashboard / período) — linhas tipo “pill” + seleção azul */
+.minimal-range-calendar {
+  --rdp-accent-color: rgb(37 99 235);
+  --rdp-accent-background-color: rgb(224 242 254);
+  --rdp-outside-opacity: 1;
+  --rdp-day_button-border-radius: 0.5rem;
+  --rdp-day_button-border: none;
+  --rdp-selected-border: none;
+  /* Evita faixa enorme quando o popover está numa linha larga */
+  max-width: 17.5rem;
+  width: 100%;
+}
+
+.minimal-range-calendar .rdp-month_grid {
+  border-collapse: separate;
+  border-spacing: 0 3px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.minimal-range-calendar .rdp-weekday {
+  width: 14.28%;
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: rgb(100 116 139);
+  text-transform: lowercase;
+  opacity: 1;
+  padding: 0 0 2px;
+}
+
+.minimal-range-calendar tbody .rdp-day {
+  padding: 0;
+  background: rgb(241 245 249);
+}
+
+.minimal-range-calendar tbody .rdp-week .rdp-day:first-of-type {
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
+  padding-left: 2px;
+}
+
+.minimal-range-calendar tbody .rdp-week .rdp-day:last-of-type {
+  border-top-right-radius: 9999px;
+  border-bottom-right-radius: 9999px;
+  padding-right: 2px;
+}
+
+.minimal-range-calendar .rdp-outside .rdp-day_button {
+  color: rgb(203 213 225);
+  font-weight: 400;
+}
+
+/* Remove gradientes padrão do range; usa fundo sólido nas células */
+.minimal-range-calendar .rdp-range_start,
+.minimal-range-calendar .rdp-range_end {
+  background: transparent !important;
+}
+
+.minimal-range-calendar .rdp-range_middle.rdp-day {
+  background: rgb(224 242 254) !important;
+}
+
+.minimal-range-calendar .rdp-range_start .rdp-day_button,
+.minimal-range-calendar .rdp-range_end .rdp-day_button {
+  background-color: rgb(37 99 235) !important;
+  color: white !important;
+  border-radius: 0.5rem !important;
+}
+
+.minimal-range-calendar .rdp-range_middle .rdp-day_button {
+  background: transparent !important;
+  color: rgb(30 41 59);
+  border-radius: 0.25rem;
+}
+
+/* Um único dia selecionado (início = fim) */
+.minimal-range-calendar .rdp-range_start.rdp-range_end .rdp-day_button {
+  background-color: rgb(37 99 235) !important;
+  color: white !important;
 }
