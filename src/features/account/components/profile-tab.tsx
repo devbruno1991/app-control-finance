@@ -20,15 +20,15 @@ export default function ProfileTab() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground sm:text-sm">Nome</label>
-            <Input readOnly disabled value="Bruno Eduardo Diniz Abreu" className="bg-muted/40" />
+            <Input readOnly disabled value="Bruno Abreu" className="bg-muted/40" />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground sm:text-sm">E-mail</label>
-            <Input readOnly disabled value="brunoabreu2013@gmail.com" className="bg-muted/40" />
+            <Input readOnly disabled value="teste@teste.com" className="bg-muted/40" />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground sm:text-sm">Telefone</label>
-            <Input readOnly disabled value="559891563974" className="bg-muted/40" />
+            <Input readOnly disabled value="559891569955" className="bg-muted/40" />
           </div>
         </div>
       </section>
