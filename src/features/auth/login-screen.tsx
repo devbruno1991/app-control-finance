@@ -2,15 +2,55 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isMockAuthenticated, setMockAuthenticated } from "@/features/auth/mock-auth-storage";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateLoginForm(email: string, password: string) {
+  const errors: { email?: string; password?: string } = {};
+  const trimmedEmail = email.trim();
+
+  if (!trimmedEmail) {
+    errors.email = "Informe seu e-mail.";
+  } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+    errors.email = "Digite um e-mail válido.";
+  }
+
+  if (password.length < 6) {
+    errors.password = "A senha deve ter no mínimo 6 caracteres.";
+  }
+
+  return errors;
+}
 
 export default function LoginScreen() {
   const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isMockAuthenticated()) {
+      router.replace("/dashboard");
+    }
+  }, [router]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const errors = validateLoginForm(email, password);
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
+    setMockAuthenticated();
+    setIsSubmitting(true);
     router.push("/dashboard");
   };
 
@@ -50,7 +90,7 @@ export default function LoginScreen() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="email" className="text-sm font-medium text-gray-700">
@@ -58,12 +98,23 @@ export default function LoginScreen() {
                   </label>
                   <Input
                     id="email"
+                    name="email"
                     type="email"
                     placeholder="voce@empresa.com"
                     autoComplete="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) {
+                        setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                      }
+                    }}
+                    aria-invalid={Boolean(fieldErrors.email)}
                     className="h-11 rounded-xl border-gray-300 px-3"
-                    required
                   />
+                  {fieldErrors.email ? (
+                    <p className="text-xs text-red-600">{fieldErrors.email}</p>
+                  ) : null}
                 </div>
 
                 <div className="space-y-1.5">
@@ -72,12 +123,23 @@ export default function LoginScreen() {
                   </label>
                   <Input
                     id="password"
+                    name="password"
                     type="password"
                     placeholder="Digite sua senha"
                     autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (fieldErrors.password) {
+                        setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                      }
+                    }}
+                    aria-invalid={Boolean(fieldErrors.password)}
                     className="h-11 rounded-xl border-gray-300 px-3"
-                    required
                   />
+                  {fieldErrors.password ? (
+                    <p className="text-xs text-red-600">{fieldErrors.password}</p>
+                  ) : null}
                 </div>
               </div>
 
@@ -90,7 +152,12 @@ export default function LoginScreen() {
                 </Link>
               </div>
 
-              <Button type="submit" size="lg" className="h-11 w-full rounded-xl">
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full rounded-xl"
+                disabled={isSubmitting}
+              >
                 Entrar
               </Button>
             </form>
