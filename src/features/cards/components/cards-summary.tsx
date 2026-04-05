@@ -1,3 +1,7 @@
+import { useMemo } from "react";
+
+import { useFinanceStore } from "@/store/use-finance-store";
+
 const formatBRL = (value: number) =>
   value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -6,16 +10,23 @@ type StatItem = {
   value: string;
 };
 
-const STATS: StatItem[] = [
-  { title: "Cartões cadastrados", value: "0" },
-  { title: "Limite total", value: formatBRL(0) },
-  { title: "Fatura atual", value: formatBRL(0) },
-];
-
 export function CardsSummary() {
+  const cards = useFinanceStore((state) => state.cards);
+
+  const stats = useMemo<StatItem[]>(() => {
+    const totalCards = cards.length;
+    const totalLimit = cards.reduce((acc, card) => acc + card.limit, 0);
+
+    return [
+      { title: "Cartões cadastrados", value: String(totalCards) },
+      { title: "Limite total", value: formatBRL(totalLimit) },
+      { title: "Fatura atual", value: formatBRL(0) },
+    ];
+  }, [cards]);
+
   return (
     <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
-      {STATS.map((stat) => (
+      {stats.map((stat) => (
         <section
           key={stat.title}
           className="rounded-xl border border-border/60 bg-white p-3 shadow-sm sm:p-4"

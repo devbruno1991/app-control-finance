@@ -1,5 +1,7 @@
 "use client";
 
+import type { FormEvent } from "react";
+
 import {
   Dialog,
   DialogContent,
@@ -10,15 +12,73 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { type CreditCard, useFinanceStore } from "@/store/use-finance-store";
 
 type AddCreditCardDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  mode?: "create" | "edit";
+  initialCard?: CreditCard | null;
 };
 
-export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogProps) {
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+const parseCurrencyInput = (value: string): number => {
+  const normalized = value.trim().replace(/\./g, "").replace(",", ".");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const parseDayInput = (value: string): number => {
+  const parsed = Number.parseInt(value.trim(), 10);
+
+  if (!Number.isFinite(parsed)) return 1;
+
+  return Math.min(31, Math.max(1, parsed));
+};
+
+export function AddCreditCardDialog({
+  open,
+  onOpenChange,
+  mode = "create",
+  initialCard = null,
+}: AddCreditCardDialogProps) {
+  const addCard = useFinanceStore((state) => state.addCard);
+  const updateCard = useFinanceStore((state) => state.updateCard);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    const name = String(formData.get("cardName") ?? "").trim();
+    const printedNameValue = String(formData.get("printedName") ?? "").trim();
+    const brand = String(formData.get("brand") ?? "").trim();
+    const limit = parseCurrencyInput(String(formData.get("limit") ?? ""));
+    const closingDay = parseDayInput(String(formData.get("closingDay") ?? ""));
+    const dueDay = parseDayInput(String(formData.get("dueDay") ?? ""));
+    const isDefault = formData.get("defaultCard") === "on";
+
+    if (!name || !brand) {
+      return;
+    }
+
+    const payload = {
+      name,
+      printedName: printedNameValue || name,
+      brand,
+      limit,
+      closingDay,
+      dueDay,
+      isDefault,
+    };
+
+    if (mode === "edit" && initialCard) {
+      updateCard(initialCard.id, payload);
+    } else {
+      addCard(payload);
+    }
+
+    form.reset();
     onOpenChange(false);
   };
 
@@ -27,10 +87,10 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
         <DialogHeader className="space-y-1 border-b border-border/60 px-4 py-4 pr-14 text-left">
           <DialogTitle className="text-base font-semibold text-slate-900">
-            Adicionar Cartão de Crédito
+            {mode === "edit" ? "Editar Cartão de Crédito" : "Adicionar Cartão de Crédito"}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Formulário para cadastrar um novo cartão de crédito. Os dados não serão salvos nesta versão.
+            Formulário para {mode === "edit" ? "editar" : "cadastrar"} um cartão de crédito.
           </DialogDescription>
         </DialogHeader>
 
@@ -46,6 +106,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
               placeholder="Ex.: Nubank Mastercard"
               autoComplete="off"
               className="h-10 rounded-lg"
+              defaultValue={initialCard?.name ?? ""}
             />
           </div>
 
@@ -60,6 +121,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
               placeholder="Como aparece no cartão"
               autoComplete="off"
               className="h-10 rounded-lg"
+              defaultValue={initialCard?.printedName ?? ""}
             />
           </div>
 
@@ -70,7 +132,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
             <select
               id="card-brand"
               name="brand"
-              defaultValue=""
+              defaultValue={initialCard?.brand ?? ""}
               className={cn(
                 "h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm text-foreground outline-none transition-colors",
                 "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -101,6 +163,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
               placeholder="0,00"
               autoComplete="off"
               className="h-10 rounded-lg"
+              defaultValue={initialCard ? String(initialCard.limit).replace(".", ",") : ""}
             />
           </div>
 
@@ -116,6 +179,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
               placeholder="Ex.: 10"
               autoComplete="off"
               className="h-10 rounded-lg"
+              defaultValue={initialCard?.closingDay ?? ""}
             />
           </div>
 
@@ -131,6 +195,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
               placeholder="Ex.: 17"
               autoComplete="off"
               className="h-10 rounded-lg"
+              defaultValue={initialCard?.dueDay ?? ""}
             />
           </div>
 
@@ -139,6 +204,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
               type="checkbox"
               name="defaultCard"
               className="mt-0.5 size-4 shrink-0 rounded border border-input accent-foreground"
+              defaultChecked={initialCard?.isDefault ?? false}
             />
             <span className="leading-snug">Definir como cartão padrão</span>
           </label>
@@ -149,7 +215,7 @@ export function AddCreditCardDialog({ open, onOpenChange }: AddCreditCardDialogP
             size="lg"
             className="h-auto w-full rounded-lg px-4 py-2.5 text-sm font-medium shadow-sm"
           >
-            Salvar Cartão
+            {mode === "edit" ? "Salvar Alterações" : "Salvar Cartão"}
           </Button>
         </form>
       </DialogContent>

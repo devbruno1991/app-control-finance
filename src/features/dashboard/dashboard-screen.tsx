@@ -1,6 +1,6 @@
 "use client";
 
-import { endOfDay, format, isWithinInterval, parseISO, startOfDay } from "date-fns";
+import { endOfDay, format, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useMemo, useState } from "react";
 
@@ -12,15 +12,13 @@ import {
   PeriodHeader,
 } from "@/features/dashboard/components/period-header";
 import DashboardSummaryCards from "@/features/dashboard/components/dashboard-summary-cards";
-import {
-  balanceEvolutionData,
-  dailyMovementData,
-  expensesByCategory,
-  totalPaidExpenses,
-} from "@/features/dashboard/dashboard-data";
+import { buildDashboardData } from "@/features/dashboard/dashboard-helpers";
+import { useFinanceStore } from "@/store/use-finance-store";
 
 export default function DashboardScreen() {
   const today = new Date();
+  const transactions = useFinanceStore((state) => state.transactions);
+  const categories = useFinanceStore((state) => state.categories);
   const [periodSelection, setPeriodSelection] = useState<PeriodSelection>({
     currentMonth: today,
     range: {
@@ -38,45 +36,10 @@ export default function DashboardScreen() {
     [periodSelection.range.from, periodSelection.range.to]
   );
 
-  const filteredBalanceData = useMemo(
-    () =>
-      balanceEvolutionData
-        .filter((point) =>
-          isWithinInterval(parseISO(point.date), { start: interval.start, end: interval.end })
-        )
-        .map((point) => ({
-          day: format(parseISO(point.date), "dd"),
-          saldo: point.saldo,
-        })),
-    [interval.end, interval.start]
+  const dashboardData = useMemo(
+    () => buildDashboardData(transactions, categories, interval),
+    [categories, interval, transactions]
   );
-
-  const filteredDailyData = useMemo(
-    () =>
-      dailyMovementData
-        .filter((point) =>
-          isWithinInterval(parseISO(point.date), { start: interval.start, end: interval.end })
-        )
-        .map((point) => ({
-          day: format(parseISO(point.date), "EEE", { locale: ptBR }).replace(".", ""),
-          entradas: point.entradas,
-          saidas: point.saidas,
-        })),
-    [interval.end, interval.start]
-  );
-
-  const totals = useMemo(() => {
-    const entradas = filteredDailyData.reduce((acc, point) => acc + point.entradas, 0);
-    const saidas = filteredDailyData.reduce((acc, point) => acc + point.saidas, 0);
-
-    return {
-      entradasRealizado: entradas,
-      entradasPrevisto: Math.round(entradas * 1.12),
-      saidasRealizado: saidas,
-      saidasPrevisto: Math.round(saidas * 1.09),
-      result: entradas - saidas,
-    };
-  }, [filteredDailyData]);
 
   const periodLabel = `${format(periodSelection.range.from, "dd 'de' MMM", {
     locale: ptBR,
@@ -89,17 +52,17 @@ export default function DashboardScreen() {
       <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-[1fr_1.7fr]">
         <DashboardSummaryCards
           periodLabel={periodLabel}
-          result={totals.result}
-          entradasRealizado={totals.entradasRealizado}
-          entradasPrevisto={totals.entradasPrevisto}
-          saidasRealizado={totals.saidasRealizado}
-          saidasPrevisto={totals.saidasPrevisto}
+          result={dashboardData.totals.result}
+          entradasRealizado={dashboardData.totals.entradasRealizado}
+          entradasPrevisto={dashboardData.totals.entradasPrevisto}
+          saidasRealizado={dashboardData.totals.saidasRealizado}
+          saidasPrevisto={dashboardData.totals.saidasPrevisto}
         />
 
         <div className="space-y-4 md:space-y-5">
-          <BalanceEvolutionCard data={filteredBalanceData} />
-          <ExpensesCard data={expensesByCategory} total={totalPaidExpenses} />
-          <DailyMovementCard data={filteredDailyData} />
+          <BalanceEvolutionCard data={dashboardData.balanceEvolution} />
+          <ExpensesCard data={dashboardData.expensesByCategory} total={dashboardData.totalExpenses} />
+          <DailyMovementCard data={dashboardData.dailyMovement} />
         </div>
       </div>
     </div>

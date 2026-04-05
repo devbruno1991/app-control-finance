@@ -1,9 +1,9 @@
 import TransactionStatusBadge from "./transaction-status-badge";
-import { categoriesMock } from "@/shared/mock-data/categories";
 import {
   formatTransactionDateDisplay,
   type TransactionItem,
 } from "@/features/transactions/transactions-data";
+import type { Category } from "@/features/categories/categories-data";
 
 const fallbackCategory = {
   name: "Sem categoria",
@@ -12,6 +12,7 @@ const fallbackCategory = {
 
 type Props = {
   data: TransactionItem[];
+  categoriesById: Map<string, Category>;
   page: number;
   totalPages: number;
   totalItems: number;
@@ -24,10 +25,9 @@ type Props = {
 const formatCurrency = (value: number) =>
   value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const categoriesById = new Map(categoriesMock.map((category) => [category.id, category]));
-
 export default function TransactionsTable({
   data,
+  categoriesById,
   page,
   totalPages,
   totalItems,

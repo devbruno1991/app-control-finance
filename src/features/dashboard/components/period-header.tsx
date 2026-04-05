@@ -29,20 +29,46 @@ export type PeriodSelection = {
 };
 
 type PeriodHeaderProps = {
+  value?: PeriodSelection;
   onChange?: (selection: PeriodSelection) => void;
 };
 
-export function PeriodHeader({ onChange }: PeriodHeaderProps) {
+export function PeriodHeader({ value, onChange }: PeriodHeaderProps) {
   const today = new Date();
   const containerRef = useRef<HTMLDivElement>(null);
+  const isSyncingFromValueRef = useRef(false);
+  const initialSelection = value ?? {
+    currentMonth: startOfMonth(today),
+    range: {
+      from: startOfMonth(today),
+      to: endOfMonth(today),
+    },
+    viewMode: "month" as ViewMode,
+  };
 
-  const [currentMonth, setCurrentMonth] = useState(startOfMonth(today));
+  const [currentMonth, setCurrentMonth] = useState(initialSelection.currentMonth);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<ViewMode>("month");
-  const [range, setRange] = useState({
-    from: startOfMonth(today),
-    to: endOfMonth(today),
-  });
+  const [viewMode, setViewMode] = useState<ViewMode>(initialSelection.viewMode);
+  const [range, setRange] = useState(initialSelection.range);
+
+  // IMPORTANTE: sincroniza do pai apenas quando `value` mudar.
+  useEffect(() => {
+    if (!value) return;
+
+    const sameCurrentMonth = value.currentMonth.getTime() === currentMonth.getTime();
+    const sameViewMode = value.viewMode === viewMode;
+    const sameRangeFrom = value.range.from.getTime() === range.from.getTime();
+    const sameRangeTo = value.range.to.getTime() === range.to.getTime();
+
+    if (sameCurrentMonth && sameViewMode && sameRangeFrom && sameRangeTo) {
+      return;
+    }
+
+    isSyncingFromValueRef.current = true;
+    setCurrentMonth(value.currentMonth);
+    setViewMode(value.viewMode);
+    setRange(value.range);
+  }, [value]);
 
   const rangeLabel = `${format(range.from, "dd/MM/yyyy", { locale: ptBR })} até ${format(
     range.to,
@@ -125,6 +151,11 @@ export function PeriodHeader({ onChange }: PeriodHeaderProps) {
   };
 
   useEffect(() => {
+    if (isSyncingFromValueRef.current) {
+      isSyncingFromValueRef.current = false;
+      return;
+    }
+
     onChange?.({
       currentMonth,
       range,

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import type { Category } from "@/shared/mock-data/categories";
+import type { Category } from "@/features/categories/categories-data";
 
 import type { TransactionItem, TransactionStatus } from "../transactions-data";
 
@@ -28,6 +28,21 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function normalizeType(raw: string): "Entrada" | "Saida" {
   return raw === "Entrada" ? "Entrada" : "Saida";
+}
+
+function parseAmountInput(raw: string): number {
+  const value = raw.trim();
+  if (!value) return Number.NaN;
+
+  if (value.includes(",") && value.includes(".")) {
+    return Number.parseFloat(value.replace(/\./g, "").replace(",", "."));
+  }
+
+  if (value.includes(",")) {
+    return Number.parseFloat(value.replace(",", "."));
+  }
+
+  return Number.parseFloat(value);
 }
 
 export default function TransactionForm({
@@ -91,7 +106,7 @@ export default function TransactionForm({
       nextErrors.description = "Informe uma descrição.";
     }
 
-    const amountNum = Number.parseFloat(amount);
+    const amountNum = parseAmountInput(amount);
     if (!amount || !Number.isFinite(amountNum) || amountNum <= 0) {
       nextErrors.amount = "Informe um valor maior que zero.";
     }

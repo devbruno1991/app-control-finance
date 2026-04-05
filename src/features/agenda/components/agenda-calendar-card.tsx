@@ -23,6 +23,7 @@ const WEEKDAY_LABELS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"] as con
 type AgendaCalendarCardProps = {
   currentMonth: Date;
   selectedDate: Date;
+  datesWithEvents: Set<string>;
   onMonthChange: (month: Date) => void;
   onSelectDate: (date: Date) => void;
   onToday: () => void;
@@ -37,6 +38,7 @@ function calendarGridDays(month: Date) {
 export function AgendaCalendarCard({
   currentMonth,
   selectedDate,
+  datesWithEvents,
   onMonthChange,
   onSelectDate,
   onToday,
@@ -96,23 +98,35 @@ export function AgendaCalendarCard({
         {days.map((day) => {
           const inMonth = isSameMonth(day, monthStart);
           const selected = isSameDay(day, selectedDate);
+          const dayKey = format(day, "yyyy-MM-dd");
+          const hasEvents = datesWithEvents.has(dayKey);
 
           return (
             <button
-              key={format(day, "yyyy-MM-dd")}
+              key={dayKey}
               type="button"
               onClick={() => onSelectDate(day)}
               className={cn(
-                "min-h-10 bg-white py-2 text-center text-sm font-medium transition-colors hover:bg-slate-50 sm:min-h-12",
+                "relative min-h-10 bg-white py-2 text-center text-sm font-medium transition-colors hover:bg-slate-50 sm:min-h-12",
                 !inMonth && "text-slate-300",
                 inMonth && "text-slate-800",
+                hasEvents && inMonth && !selected && "bg-slate-50",
                 selected &&
                   inMonth &&
                   "bg-slate-900 text-white hover:bg-slate-900 hover:text-white",
                 selected && !inMonth && "bg-slate-200 text-slate-700",
               )}
             >
-              {format(day, "d")}
+              <span className="relative z-10">{format(day, "d")}</span>
+              {hasEvents ? (
+                <span
+                  className={cn(
+                    "absolute bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full",
+                    selected ? "bg-white/85" : "bg-emerald-500"
+                  )}
+                  aria-hidden
+                />
+              ) : null}
             </button>
           );
         })}

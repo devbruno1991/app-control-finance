@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { endOfDay, isWithinInterval, parseISO, startOfDay } from "date-fns";
+import {
+  endOfDay,
+  endOfMonth,
+  isValid,
+  isWithinInterval,
+  parseISO,
+  startOfDay,
+  startOfMonth,
+} from "date-fns";
 
 import {
   type PeriodSelection,
@@ -12,18 +20,19 @@ import TransactionsHeader from "@/features/transactions/components/transactions-
 import TransactionsFilters from "@/features/transactions/components/transactions-filters";
 import TransactionsSearch from "@/features/transactions/components/transactions-search";
 import TransactionsTable from "@/features/transactions/components/transactions-table";
-import { categoriesMock } from "@/shared/mock-data/categories";
-import {
-  transactionsData,
-  type TransactionItem,
-} from "@/features/transactions/transactions-data";
+import { type TransactionItem } from "@/features/transactions/transactions-data";
+import { useFinanceStore } from "@/store/use-finance-store";
 
 const fallbackCategoryName = "Sem categoria";
 const pageSize = 8;
 
 export default function TransactionsScreen() {
   const today = new Date();
-  const [items, setItems] = useState<TransactionItem[]>(() => [...transactionsData]);
+  const items = useFinanceStore((state) => state.transactions);
+  const categories = useFinanceStore((state) => state.categories);
+  const addTransaction = useFinanceStore((state) => state.addTransaction);
+  const updateTransaction = useFinanceStore((state) => state.updateTransaction);
+  const deleteTransaction = useFinanceStore((state) => state.deleteTransaction);
   const [activeFilter, setActiveFilter] = useState("Todas");
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -39,8 +48,8 @@ export default function TransactionsScreen() {
   });
 
   const categoriesById = useMemo(
-    () => new Map(categoriesMock.map((category) => [category.id, category])),
-    []
+    () => new Map(categories.map((category) => [category.id, category])),
+    [categories]
   );
 
   const filteredData = useMemo(() => {
@@ -75,20 +84,48 @@ export default function TransactionsScreen() {
     return filteredData.slice(start, end);
   }, [filteredData, page, totalPages]);
 
-  const handleCreate = useCallback((payload: Omit<TransactionItem, "id">) => {
-    setItems((prev) => [{ id: crypto.randomUUID(), ...payload }, ...prev]);
-    setPage(1);
-  }, []);
+  const handleCreate = useCallback(
+    (payload: Omit<TransactionItem, "id">) => {
+      addTransaction(payload);
+
+      // Evita "sumiço" por filtros ativos após criar nova transação.
+      setSearch("");
+      setActiveFilter("Todas");
+
+      const createdDate = parseISO(payload.date);
+      const inCurrentPeriod =
+        isValid(createdDate) &&
+        isWithinInterval(createdDate, {
+          start: startOfDay(periodSelection.range.from),
+          end: endOfDay(periodSelection.range.to),
+        });
+
+      if (isValid(createdDate) && !inCurrentPeriod) {
+        const monthStart = startOfMonth(createdDate);
+        const monthEnd = endOfMonth(createdDate);
+
+        setPeriodSelection({
+          currentMonth: monthStart,
+          range: {
+            from: startOfDay(monthStart),
+            to: endOfDay(monthEnd),
+          },
+          viewMode: "month",
+        });
+      }
+
+      setPage(1);
+    },
+    [addTransaction, periodSelection.range.from, periodSelection.range.to]
+  );
 
   const handleUpdate = useCallback((payload: Omit<TransactionItem, "id">) => {
     if (!editingItem) return;
 
-    setItems((prev) =>
-      prev.map((item) => (item.id === editingItem.id ? { ...item, ...payload } : item))
-    );
+    updateTransaction(editingItem.id, payload);
     setEditingItem(null);
     setPage(1);
-  }, [editingItem]);
+  }, [editingItem, updateTransaction]);
 
   const handleDelete = useCallback((item: TransactionItem) => {
     const confirmed = window.confirm(
@@ -96,9 +133,9 @@ export default function TransactionsScreen() {
     );
     if (!confirmed) return;
 
-    setItems((prev) => prev.filter((entry) => entry.id !== item.id));
+    deleteTransaction(item.id);
     setPage(1);
-  }, []);
+  }, [deleteTransaction]);
 
   const openCreateModal = useCallback(() => {
     setEditingItem(null);
@@ -124,7 +161,7 @@ export default function TransactionsScreen() {
 
   return (
     <div className="space-y-4 md:space-y-5">
-      <PeriodHeader onChange={setPeriodSelection} />
+      <PeriodHeader value={periodSelection} onChange={setPeriodSelection} />
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="space-y-4">
@@ -139,6 +176,7 @@ export default function TransactionsScreen() {
 
           <TransactionsTable
             data={pagedData}
+            categoriesById={categoriesById}
             page={Math.min(page, totalPages)}
             totalPages={totalPages}
             totalItems={filteredData.length}
@@ -158,7 +196,7 @@ export default function TransactionsScreen() {
             setEditingItem(null);
           }
         }}
-        categories={categoriesMock}
+        categories={categories}
         initialItem={editingItem}
         onSubmit={(payload) => {
           if (editingItem) {
